@@ -4,7 +4,7 @@
  *  One watering zone on an Orbit b-hyve timer. Created by the B-hyve Connector,
  *  which owns the cloud session and relays every command and state change.
  *
- *  Version 1.0.0
+ *  Version 1.0.1
  */
 
 metadata {
@@ -31,7 +31,7 @@ void installed() {
     sendEvent(name: "switch", value: "off")
 }
 
-void open()  { runFor(manualMinutes ?: 5) }
+void open()  { parent.zoneOpen(device.deviceNetworkId, (manualMinutes != null ? (manualMinutes as BigDecimal) : null)) }
 void on()    { open() }
 
 void close() { parent.zoneClose(device.deviceNetworkId) }

@@ -1,10 +1,10 @@
 {
   "packageName": "Orbit B-hyve",
   "author": "Gordon Thelander",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "minimumHEVersion": "2.2.8",
   "dateReleased": "2026-12-13",
-  "releaseNotes": "First release. One Hubitat device per b-hyve zone, with Valve and Switch control, a runFor(minutes) command, and battery, signal, rain delay and online state. Live updates arrive over a websocket rather than polling, so runs started from the b-hyve app appear in Hubitat immediately.",
+  "releaseNotes": "1.0.1 reliability fixes. The connector no longer rebuilds its websocket every watchdog cycle on an idle system, a failed login at startup now recovers on its own instead of needing Initialize pressed, a dropped connection recovers without waiting for the watchdog, commands issued while the connection is down are queued briefly and expire rather than firing late, runFor(0) is refused instead of running for the default time, a single unreadable record no longer stops the rest of the account being read, and a zone left reading open after a hub restart is cleared once the cloud reports the timer idle.",
   "documentationLink": "https://github.com/GordonThelander/hubitat-bhyve/blob/main/README.md",
   "communityLink": "https://community.hubitat.com/",
   "drivers": [
@@ -15,7 +15,7 @@
       "location": "https://raw.githubusercontent.com/GordonThelander/hubitat-bhyve/main/drivers/B_hyve_Connector_Driver.groovy",
       "required": true,
       "primary": true,
-      "version": "1.0.0"
+      "version": "1.0.1"
     },
     {
       "id": "82a96498-518a-4e21-ae87-f32fb93f320a",
@@ -23,7 +23,7 @@
       "namespace": "gordonthelander",
       "location": "https://raw.githubusercontent.com/GordonThelander/hubitat-bhyve/main/drivers/B_hyve_Zone_Driver.groovy",
       "required": true,
-      "version": "1.0.0"
+      "version": "1.0.1"
     }
   ]
 }

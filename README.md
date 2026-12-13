@@ -1,7 +1,7 @@
 # Orbit B-hyve for Hubitat
 
-Control Orbit b-hyve irrigation timers from Hubitat. One device per zone, live state pushed
-from Orbit rather than polled.
+Control Orbit b-hyve irrigation timers from Hubitat. One device per zone, with live state
+pushed from Orbit over a websocket and a REST reconciliation every fifteen minutes.
 
 ## What you get
 
@@ -25,7 +25,9 @@ Each zone child exposes:
 you a timer is dying before the garden does.
 
 Updates arrive over a websocket, so a run you start from the b-hyve phone app shows in
-Hubitat within a second or so. Nothing polls.
+Hubitat within a second or so. There is no polling loop for state: the only periodic work is
+a reconciliation pass every fifteen minutes that refreshes battery, signal and online state
+and clears a zone left reading open after a hub restart or a missed event.
 
 ## Requirements
 
@@ -76,6 +78,15 @@ you trust it.
   running.
 - **Programs and schedules** are not exposed as Hubitat objects.
 - **Flow sensors** are not handled.
+- **A run is capped** at the Safety cap preference, 60 minutes by default. The cap is this
+  driver's own limit, not a vendor one. `runFor(0)` is refused rather than silently treated as
+  a default-length run.
+- **A command sent while the connection is down** is queued for up to 90 seconds and then
+  dropped, because a watering command that arrives late is wrong rather than merely late. A
+  newer command for a timer replaces a queued one, so a stop cancels a pending start.
+- **Reconciliation never infers that a zone is running.** It only clears a stale open state
+  when the cloud reports the timer idle. Confirming a run from REST needs a capture of
+  `/v1/devices` taken while a zone is actually watering, which has not been done.
 
 ## Tested on
 

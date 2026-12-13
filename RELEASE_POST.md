@@ -1,7 +1,7 @@
 # [RELEASE] Orbit B-hyve
 
 Control your Orbit b-hyve irrigation timers from Hubitat, with one device per zone and live
-state pushed from Orbit rather than polled.
+state pushed from Orbit over a websocket.
 
 The existing b-hyve package hasn't been touched since March 2021, and the general view on
 here is that b-hyve can't be driven at all because Orbit publish no API. That second part
@@ -17,7 +17,8 @@ notification when a timer's battery drops or it stops answering, instead of find
 the garden dies.
 
 State arrives over a websocket, so a manual run started from the phone app shows up in
-Hubitat within a second. There's no polling loop.
+Hubitat within a second. There's no polling loop for state, just a reconciliation pass every
+fifteen minutes that refreshes battery, signal and online state.
 
 **Why it's cloud based, deliberately**
 
