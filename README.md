@@ -18,11 +18,26 @@ Each zone child exposes:
 | `runFor(minutes)` | run this zone for a specific number of minutes |
 | `runTime` | minutes the current run was started for |
 | `rssi` | the timer's radio link to the b-hyve hub, in dBm |
+| `linkQuality` | `good` / `fair` / `poor`, derived from `rssi` |
+| `phy` | the radio mode the timer is using, as the cloud reports it |
+| `batteryVoltage` | the timer's battery voltage, which falls before the percentage does |
+| `batteryCharging` | `true` / `false` |
+| `batteryAlarm` | `low` / `ok`, from the cloud's own low battery alert |
 | `rainDelay` | hours of rain delay currently set |
 | `timerOnline` | `online` / `offline` |
 
-`rssi`, `battery` and `timerOnline` are the useful ones for automation. A rule on them tells
-you a timer is dying before the garden does.
+`linkQuality`, `batteryVoltage` and `timerOnline` are the useful ones for automation. A rule
+on them tells you a timer is dying before the garden does.
+
+Signal strength is worth understanding here. `rssi` is the Bluetooth link between the timer
+and the b-hyve hub, not WiFi, and a weak link is the usual reason a command takes a long time
+or appears not to arrive. On the test setup, commands have been seen acknowledged in 3 seconds
+at best and 43 seconds at worst on the same hardware at around minus 78 dBm. If a timer reads
+`poor`, move the hub closer before suspecting anything else.
+
+Battery voltage is exposed because the percentage the cloud reports is coarse. Two timers
+reading 80 and 51 percent reported 2.883 V and 2.711 V, so the voltage trend gives earlier
+warning of a timer about to start misbehaving.
 
 Updates arrive over a websocket, so a run you start from the b-hyve phone app shows in
 Hubitat within a second or so. There is no polling loop for state: the only periodic work is
@@ -84,9 +99,15 @@ you trust it.
 - **A command sent while the connection is down** is queued for up to 90 seconds and then
   dropped, because a watering command that arrives late is wrong rather than merely late. A
   newer command for a timer replaces a queued one, so a stop cancels a pending start.
-- **Reconciliation never infers that a zone is running.** It only clears a stale open state
-  when the cloud reports the timer idle. Confirming a run from REST needs a capture of
-  `/v1/devices` taken while a zone is actually watering, which has not been done.
+- **Reconciliation works in both directions.** Short manual runs have been observed finishing
+  with no completion frame at all, and nothing is delivered at all while the connection is
+  down, so the reconciliation pass corrects a zone reading open that has stopped and a zone
+  reading closed that the cloud says is running. Each correction is logged as a warning,
+  because it means a websocket event was missed.
+- **The platform websocket ping is off by default.** Orbit never answers the application level
+  ping, so that ping proves only that the send did not fail. Hubitat's own protocol ping would
+  close a dead socket properly, but it has not been proven against Orbit's server, so it is a
+  preference you can switch on rather than a default.
 
 ## Tested on
 
@@ -119,8 +140,20 @@ the hub closer to the timers.
 Use **Dump Device Json** on the connector to log exactly what your account returns. That is
 the fastest thing to include if you report a problem with a model not listed above.
 
-## A note on the API
+## Credits
 
-Orbit publish no API for b-hyve. The endpoints used here were worked out by the community
-(`pybhyve` and `bhyve-home-assistant` did the original work) and confirmed against a live
-account. Orbit can change them without notice.
+Orbit publish no API for b-hyve. Everything here rests on work other people did first.
+
+- **Joe Page (jpage4500)** maintains [Orbit Bhyve+](https://github.com/jpage4500/hubitat-drivers/tree/master/orbit-bhyve),
+  the existing Hubitat integration, itself built on earlier work by **Kurt Sanders** and
+  **Dominick Meglio**. Reading it confirmed the shape of the `status.watering_status` fields
+  used for reconciliation, the rain delay payload, and that the websocket needs watching
+  rather than trusting. It also showed that the device level stop is a limit of the hardware
+  rather than a gap in either implementation. If you want scheduling, programme details, flow
+  sensor support or notifications built in, use Bhyve+ instead; this package deliberately
+  stays smaller.
+- **`pybhyve`** and **`bhyve-home-assistant`** did the original reverse engineering of the
+  session and event endpoints.
+
+Everything used here was confirmed against a live account. Orbit can change any of it without
+notice, and none of it is supported by them.

@@ -1,5 +1,30 @@
 # Changelog
 
+## 1.0.2 - 2026-12-13
+
+Early warning, and the state gaps the websocket alone cannot close. No change to device
+network IDs.
+
+- New zone attributes: `batteryVoltage`, `batteryCharging`, `batteryAlarm`, `linkQuality` and
+  `phy`. Battery voltage falls before the coarse percentage moves, and link quality names the
+  Bluetooth hop between timer and hub, which is the usual cause of a slow or lost command.
+- `battery_status` frames are read correctly. The handler previously read a `percent` field
+  that frames do not contain, so the event produced nothing. Voltage and charging come from
+  the frame; the percentage comes from the REST pass, as before.
+- `low_battery`, `clear_low_battery` and `fault` events are handled instead of ignored.
+- Reconciliation now corrects state in both directions. Short manual runs have been observed
+  finishing with no completion frame, which left a zone reading open until the next pass, and
+  nothing is delivered at all while the connection is down. Both `watering_status.stations`
+  and `watering_status.current_station` are read, and every correction is logged as a warning,
+  because it means an event was missed.
+- State is re-read after every reconnect rather than waiting for the next scheduled pass.
+- `socketOpenedAt` is exposed, so a rule can judge the integration itself.
+- The diagnostic dump is redacted. It previously wrote the account's street address, rooftop
+  coordinates, MAC addresses and account id into the hub log, which is a poor thing to have in
+  a file people paste into forum threads.
+- Hubitat's own websocket ping interval is now a preference, default off. Orbit does not answer
+  the application level ping, so it proves only that the send succeeded.
+
 ## 1.0.1 - 2026-12-13
 
 Reliability fixes. No change to device network IDs, so existing zone devices and the

@@ -6,7 +6,7 @@
  *  Zone control and state both ride the websocket, so the flaky local Bluetooth
  *  path the phone app prefers is never used.
  *
- *  Version 1.0.1
+ *  Version 1.0.2
  */
 
 import groovy.json.JsonOutput
@@ -22,6 +22,7 @@ metadata {
         attribute "lastEventAt", "string"
         attribute "lastEventType", "string"
         attribute "pendingCommands", "number"
+        attribute "socketOpenedAt", "string"
 
         command "createZoneDevices"
         command "removeZoneDevices"
@@ -32,6 +33,7 @@ metadata {
         input name: "password", type: "password", title: "b-hyve password", required: true
         input name: "defaultMinutes", type: "number", title: "Default manual run (minutes)", defaultValue: 5
         input name: "maxMinutes", type: "number", title: "Safety cap on a single run (minutes)", defaultValue: 60
+        input name: "pingSeconds", type: "number", title: "Platform websocket ping interval (seconds, 0 = off)", defaultValue: 0
         input name: "logEnable", type: "bool", title: "Enable debug logging", defaultValue: true
     }
 }
@@ -197,6 +199,14 @@ void refresh() {
     }
 }
 
+// The timers reach the b-hyve hub over Bluetooth, not WiFi, and a weak link there is
+// the usual cause of a command that never arrives. Naming it beats reading raw dBm.
+private String linkQualityFor(Integer rssi) {
+    if (rssi >= -65) return "good"
+    if (rssi >= -75) return "fair"
+    return "poor"
+}
+
 private Integer asInt(def v) {
     if (v == null) return null
     try { return (v as BigDecimal).intValue() } catch (e) { return null }
@@ -211,7 +221,14 @@ private void pushTimerState(String deviceId, Map t) {
             def child = getChildDevice(childDni(deviceId, z.station))
             if (!child) return
             if (pct != null) child.sendEvent(name: "battery", value: pct, unit: "%")
-            if (rssi != null) child.sendEvent(name: "rssi", value: rssi, unit: "dBm")
+            Integer mv = asInt(t.battery?.mv)
+            if (mv != null) child.sendEvent(name: "batteryVoltage", value: ((mv as BigDecimal) / 1000).setScale(3, java.math.RoundingMode.HALF_UP), unit: "V")
+            if (t.battery?.charging != null) child.sendEvent(name: "batteryCharging", value: (t.battery.charging ? "true" : "false"))
+            if (rssi != null) {
+                child.sendEvent(name: "rssi", value: rssi, unit: "dBm")
+                child.sendEvent(name: "linkQuality", value: linkQualityFor(rssi))
+            }
+            if (t.status?.phy != null) child.sendEvent(name: "phy", value: "${t.status.phy}")
             if (delay != null) child.sendEvent(name: "rainDelay", value: delay, unit: "hours")
             child.sendEvent(name: "timerOnline", value: (t.connected ? "online" : "offline"))
         } catch (e) {
@@ -220,18 +237,34 @@ private void pushTimerState(String deviceId, Map t) {
     }
 }
 
-// Clears a zone left reading open after a hub restart or a missed event. It only
-// ever clears state the cloud reports as idle and never infers that a zone IS
-// running, because the active shape of /v1/devices has not been confirmed.
+// Brings zone state back in line with the cloud. Short manual runs have been observed
+// finishing with no completion frame at all, and nothing is delivered while the socket
+// is down, so the websocket alone leaves zones reading open that are not.
+// status.watering_status carries current_station and stations; a disagreement here is
+// evidence the socket dropped something, so it is logged rather than quietly repaired.
 private void reconcileIdle(String deviceId, Map t) {
     def status = t.status
     if (status == null) return
     def ws = status.watering_status
-    if (ws instanceof Map && asInt(ws.current_station) != null) return
-    String mode = status.run_mode
-    if (mode == null || mode == "manual") return
+    Integer active = null
+    if (ws instanceof Map) {
+        active = asInt(ws.current_station)
+        if (active == null && ws.stations instanceof List) {
+            def first = ws.stations.find { asInt(it?.station) != null }
+            if (first != null) active = asInt(first.station)
+        }
+    }
+    if (active != null) {
+        def child = getChildDevice(childDni(deviceId, active))
+        if (child && child.currentValue("valve") != "open") {
+            log.warn "b-hyve: cloud reports station ${active} watering but Hubitat had it closed, correcting (a websocket event was missed)"
+            zonesOffFor(deviceId)
+            setZone(deviceId, active, "open", null)
+        }
+        return
+    }
     if (anyZoneOpen(deviceId)) {
-        log.info "b-hyve: timer reports idle, clearing stale open zone state"
+        log.warn "b-hyve: cloud reports this timer idle but Hubitat had a zone open, correcting (a completion event was missed)"
         zonesOffFor(deviceId)
     }
 }
@@ -242,9 +275,29 @@ private Boolean anyZoneOpen(String deviceId) {
     return open
 }
 
+// The raw account payload contains the street address, rooftop coordinates, MAC
+// addresses and the account id. People paste diagnostics into forum threads, so those
+// fields are stripped before anything reaches the log.
 void dumpDeviceJson() {
     List devices = apiGetDevices()
-    log.info "b-hyve devices: ${JsonOutput.toJson(devices)}"
+    List safe = []
+    devices.each { d ->
+        try {
+            Map copy = [:]
+            d.each { k, v -> if (!(k in ["address", "full_location", "location", "mac_address", "reference", "user_id", "network_topology_id", "weather_station_id", "weather_forecast_location_id", "smart_watering_device_group_id"])) copy[k] = v }
+            if (copy.zones instanceof List) {
+                copy.zones = copy.zones.collect { z ->
+                    Map zc = [:]
+                    z.each { k, v -> if (!(k in ["image_url", "geometry"])) zc[k] = v }
+                    return zc
+                }
+            }
+            safe << copy
+        } catch (e) {
+            log.warn "b-hyve: could not redact a device record, omitting it: ${e.message}"
+        }
+    }
+    log.info "b-hyve devices (address, coordinates, MACs and account id removed): ${JsonOutput.toJson(safe)}"
 }
 
 // --- children ---
@@ -279,9 +332,13 @@ void removeZoneDevices() {
 void wsConnect() {
     if (!state.token && !login()) return
     try {
+        // Orbit never answers our app-level {"event":"ping"}, so that ping proves only
+        // that the send did not throw. The platform's own RFC 6455 ping would close a
+        // dead socket for us, but it is unproven against Orbit, so it stays opt in.
+        Integer ping = asInt(pingSeconds) ?: 0
         interfaces.webSocket.connect(wsHost(),
             headers: ["Origin": apiHost(), "User-Agent": userAgent()],
-            pingInterval: 0)
+            pingInterval: ping)
     } catch (e) {
         log.error "b-hyve websocket connect failed: ${e.message}"
         scheduleReconnect()
@@ -297,8 +354,12 @@ void webSocketStatus(String status) {
         // Orbit returns nothing in reply to app_connection and sends nothing at all
         // on an idle account, so transport open is the only readiness signal there is.
         interfaces.webSocket.sendMessage(JsonOutput.toJson([event: "app_connection", orbit_session_token: state.token]))
+        sendEvent(name: "socketOpenedAt", value: new Date().format("yyyy-MM-dd HH:mm:ss", location.timeZone))
         runIn(25, "wsPing")
         runIn(3, "flushPending")
+        // Reconcile after every reconnect: anything that happened while the socket was
+        // down was never delivered, so REST is the only way to find out about it.
+        runIn(6, "refresh")
     } else if (status.startsWith("status: closing")) {
         sendEvent(name: "connection", value: "closed")
         if (atomicState.intentionalClose) {
@@ -397,7 +458,22 @@ void parse(String message) {
             eachZoneOf(json.device_id) { it.sendEvent(name: "rainDelay", value: (json.delay ?: 0), unit: "hours") }
             break
         case "battery_status":
-            eachZoneOf(json.device_id) { it.sendEvent(name: "battery", value: json.percent, unit: "%") }
+            // This frame carries mv and charging only. It has no percent field, so the
+            // percentage comes from the REST pass; voltage is the earlier warning anyway.
+            eachZoneOf(json.device_id) { c ->
+                if (json.mv != null) c.sendEvent(name: "batteryVoltage", value: ((json.mv as BigDecimal) / 1000).setScale(3, java.math.RoundingMode.HALF_UP), unit: "V")
+                if (json.charging != null) c.sendEvent(name: "batteryCharging", value: (json.charging ? "true" : "false"))
+            }
+            break
+        case "low_battery":
+            log.warn "b-hyve reports a low battery on a timer"
+            eachZoneOf(json.device_id) { it.sendEvent(name: "batteryAlarm", value: "low") }
+            break
+        case "clear_low_battery":
+            eachZoneOf(json.device_id) { it.sendEvent(name: "batteryAlarm", value: "ok") }
+            break
+        case "fault":
+            log.warn "b-hyve reported a fault: ${message.take(300)}"
             break
         case "device_connected":
             eachZoneOf(json.device_id) { it.sendEvent(name: "timerOnline", value: "online") }

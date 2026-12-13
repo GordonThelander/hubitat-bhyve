@@ -4,7 +4,7 @@
  *  One watering zone on an Orbit b-hyve timer. Created by the B-hyve Connector,
  *  which owns the cloud session and relays every command and state change.
  *
- *  Version 1.0.1
+ *  Version 1.0.2
  */
 
 metadata {
@@ -15,6 +15,11 @@ metadata {
         capability "Refresh"
 
         attribute "runTime", "number"
+        attribute "batteryVoltage", "number"
+        attribute "batteryCharging", "string"
+        attribute "batteryAlarm", "string"
+        attribute "linkQuality", "string"
+        attribute "phy", "string"
         attribute "rssi", "number"
         attribute "rainDelay", "number"
         attribute "timerOnline", "string"
