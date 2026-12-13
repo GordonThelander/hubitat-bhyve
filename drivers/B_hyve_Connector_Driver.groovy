@@ -6,7 +6,7 @@
  *  Zone control and state both ride the websocket, so the flaky local Bluetooth
  *  path the phone app prefers is never used.
  *
- *  Version 1.0.2
+ *  Version 1.0.3
  */
 
 import groovy.json.JsonOutput
@@ -439,8 +439,7 @@ void parse(String message) {
 
     switch (event) {
         case "watering_in_progress_notification":
-            zonesOffFor(json.device_id)
-            setZone(json.device_id, json.current_station, "open", json.run_time)
+            setZoneExclusive(json.device_id, json.current_station, json.run_time)
             break
         case "device_idle":
         case "watering_complete":
@@ -448,8 +447,8 @@ void parse(String message) {
             break
         case "change_mode":
             if (json.stations) {
-                zonesOffFor(json.device_id)
-                json.stations.each { s -> setZone(json.device_id, s.station, "open", s.run_time) }
+                def first = json.stations.find { asInt(it?.station) != null }
+                if (first != null) setZoneExclusive(json.device_id, first.station, first.run_time)
             } else {
                 zonesOffFor(json.device_id)
             }
@@ -493,11 +492,28 @@ private void eachZoneOf(String deviceId, Closure work) {
 }
 
 private void zonesOffFor(String deviceId) {
-    eachZoneOf(deviceId) { c ->
-        c.sendEvent(name: "valve", value: "closed")
-        c.sendEvent(name: "switch", value: "off")
-        c.sendEvent(name: "runTime", value: 0, unit: "minutes")
+    eachZoneOf(deviceId) { c -> closeZone(c) }
+}
+
+private void closeZone(def child) {
+    if (child.currentValue("valve") == "closed") return
+    child.sendEvent(name: "valve", value: "closed")
+    child.sendEvent(name: "switch", value: "off")
+    child.sendEvent(name: "runTime", value: 0, unit: "minutes")
+}
+
+// Opens the running zone and closes only the others. Closing every zone first and
+// reopening the active one fired a closed and an open event on the same device in the
+// same millisecond, which false-triggers any rule watching the valve.
+private void setZoneExclusive(String deviceId, def station, def runTime) {
+    Integer active = asInt(station)
+    if (active == null) {
+        zonesOffFor(deviceId)
+        return
     }
+    String keep = childDni(deviceId, active)
+    eachZoneOf(deviceId) { c -> if (c.deviceNetworkId != keep) closeZone(c) }
+    setZone(deviceId, active, "open", runTime)
 }
 
 private void setZone(String deviceId, def station, String valveState, def runTime) {

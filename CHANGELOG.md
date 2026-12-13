@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.3 - 2026-12-13
+
+- Starting a zone no longer fires a spurious `closed` event on that same zone. The handler
+  closed every zone on the timer and then reopened the active one, so the running zone emitted
+  `closed` and `open` within the same millisecond. Measured on a live timer: three valve events
+  in 52 ms on a single zone start, two of them wrong. Any Rule Machine rule watching for a
+  valve closing would have false-triggered on every start. Only the other zones are closed now.
+- A zone already reading closed is not sent a redundant close.
+
 ## 1.0.2 - 2026-12-13
 
 Early warning, and the state gaps the websocket alone cannot close. No change to device

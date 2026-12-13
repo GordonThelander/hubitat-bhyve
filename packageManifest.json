@@ -1,10 +1,10 @@
 {
   "packageName": "Orbit B-hyve",
   "author": "Gordon Thelander",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "minimumHEVersion": "2.2.8",
   "dateReleased": "2026-12-13",
-  "releaseNotes": "1.0.2 adds early warning and closes the state gaps. Battery voltage, charging, the cloud's low battery alert, a named link quality derived from signal strength and the radio mode are now exposed, so a timer about to misbehave can be caught by a rule. The reconciliation pass now corrects state in both directions, because short manual runs have been seen finishing with no completion event. State is re-read after every reconnect, and each correction is logged as a missed event rather than repaired silently. The diagnostic dump no longer writes your street address, coordinates, MAC addresses or account id to the log. Hubitat's own websocket ping can be switched on.",
+  "releaseNotes": "1.0.3 stops a zone firing a spurious closed event at the moment it opens. Starting a zone previously closed every zone on that timer and then reopened the active one, so the running zone emitted closed and open within the same millisecond, which false-triggers any rule watching the valve. Only the other zones are closed now, and a zone already closed is not sent a redundant event.",
   "documentationLink": "https://github.com/GordonThelander/hubitat-bhyve/blob/main/README.md",
   "communityLink": "https://community.hubitat.com/",
   "drivers": [
@@ -15,7 +15,7 @@
       "location": "https://raw.githubusercontent.com/GordonThelander/hubitat-bhyve/main/drivers/B_hyve_Connector_Driver.groovy",
       "required": true,
       "primary": true,
-      "version": "1.0.2"
+      "version": "1.0.3"
     },
     {
       "id": "82a96498-518a-4e21-ae87-f32fb93f320a",
@@ -23,7 +23,7 @@
       "namespace": "gordonthelander",
       "location": "https://raw.githubusercontent.com/GordonThelander/hubitat-bhyve/main/drivers/B_hyve_Zone_Driver.groovy",
       "required": true,
-      "version": "1.0.2"
+      "version": "1.0.3"
     }
   ]
 }
