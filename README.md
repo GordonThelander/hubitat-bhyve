@@ -149,18 +149,31 @@ events and the fields that are not where you would expect them.
 
 ## Credits
 
-Orbit publish no API for b-hyve. Everything here rests on work other people did first.
+Orbit publish no API for b-hyve. Nothing here was discovered by me. Every endpoint, every
+websocket frame and every command payload in this package came from people who reverse
+engineered them first and published the result, and all I added was verification against a
+live account and the behavioural notes in [API.md](API.md).
 
-- **Joe Page (jpage4500)** maintains [Orbit Bhyve+](https://github.com/jpage4500/hubitat-drivers/tree/master/orbit-bhyve),
-  the existing Hubitat integration, itself built on earlier work by **Kurt Sanders** and
-  **Dominick Meglio**. Reading it confirmed the shape of the `status.watering_status` fields
-  used for reconciliation, the rain delay payload, and that the websocket needs watching
-  rather than trusting. It also showed that the device level stop is a limit of the hardware
-  rather than a gap in either implementation. If you want scheduling, programme details, flow
-  sensor support or notifications built in, use Bhyve+ instead; this package deliberately
-  stays smaller.
-- **`pybhyve`** and **`bhyve-home-assistant`** did the original reverse engineering of the
-  session and event endpoints.
+- **Seb Ruiz ([sebr](https://github.com/sebr))** wrote [`pybhyve`](https://github.com/sebr/pybhyve)
+  and [`bhyve-home-assistant`](https://github.com/sebr/bhyve-home-assistant). These are the
+  origin of the read side: the `/v1/session` login, the `orbit_session_token` and
+  `orbit_api_key` pair, `/v1/devices`, and the `app_connection` handshake and event frame
+  names on the websocket. Without this work there is no integration on any platform.
+- **[@bachya](https://github.com/bachya)**, credited by `pybhyve` itself for
+  [`aioambient`](https://github.com/bachya/aioambient), which laid the groundwork that
+  library was built on.
+- **Joe Page ([jpage4500](https://github.com/jpage4500))** maintains
+  [Orbit Bhyve+](https://github.com/jpage4500/hubitat-drivers/tree/master/orbit-bhyve),
+  the established Hubitat integration. It is the origin of the write side as used here: the
+  `change_mode` command payload and the rain delay frame. Its independent agreement with
+  `pybhyve` is the only reason I was willing to send a write to live irrigation at all, and
+  it also showed that the device level stop is a limit of the hardware rather than a gap in
+  either implementation. Reading it further confirmed which `status.watering_status` fields
+  to use for reconciliation and that the websocket needs watching rather than trusting.
+  If you want scheduling, programme details, flow sensor support or notifications built in,
+  use Bhyve+ instead; this package deliberately stays smaller.
+- **Kurt Sanders** and **Dominick Meglio**, for the earlier Hubitat b-hyve drivers that
+  Bhyve+ was itself built on.
 
-Everything used here was confirmed against a live account. Orbit can change any of it without
-notice, and none of it is supported by them.
+Everything used here was confirmed against a live account before being relied on. Orbit can
+change any of it without notice, and none of it is supported or endorsed by them.

@@ -251,3 +251,18 @@ behaves differently, and is safe to share.
   been confirmed against a live account from this driver, and guessing at a write is how you
   break someone's irrigation.
 - **Flow sensors.** Not present on the hardware this was built against.
+
+## Credits
+
+Nothing in this document was discovered by me. The read side, the `/v1/session` login, the
+token pair, `/v1/devices` and the websocket handshake and event names, comes from
+**Seb Ruiz ([sebr](https://github.com/sebr))** via [`pybhyve`](https://github.com/sebr/pybhyve)
+and [`bhyve-home-assistant`](https://github.com/sebr/bhyve-home-assistant), which in turn
+credits **[@bachya](https://github.com/bachya)** for the groundwork in
+[`aioambient`](https://github.com/bachya/aioambient). The write side, the `change_mode`
+payload and the rain delay frame, comes from **Joe Page ([jpage4500](https://github.com/jpage4500))**
+via [Orbit Bhyve+](https://github.com/jpage4500/hubitat-drivers/tree/master/orbit-bhyve),
+built on earlier Hubitat work by **Kurt Sanders** and **Dominick Meglio**.
+
+My own contribution is verification against a live account and the measurements in
+"Observed behaviour on live hardware" above.
