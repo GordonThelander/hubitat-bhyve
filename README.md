@@ -140,6 +140,13 @@ the hub closer to the timers.
 Use **Dump Device Json** on the connector to log exactly what your account returns. That is
 the fastest thing to include if you report a problem with a model not listed above.
 
+## Developer reference
+
+[API.md](API.md) documents the cloud API this package talks to: authentication, discovery,
+the websocket frames, the command payloads, and the behaviours measured against live
+hardware that the driver has to work around, including command latency, late completion
+events and the fields that are not where you would expect them.
+
 ## Credits
 
 Orbit publish no API for b-hyve. Everything here rests on work other people did first.
