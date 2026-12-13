@@ -1,0 +1,29 @@
+{
+  "packageName": "Orbit B-hyve",
+  "author": "Gordon Thelander",
+  "version": "1.0.0",
+  "minimumHEVersion": "2.2.8",
+  "dateReleased": "2026-12-13",
+  "releaseNotes": "First release. One Hubitat device per b-hyve zone, with Valve and Switch control, a runFor(minutes) command, and battery, signal, rain delay and online state. Live updates arrive over a websocket rather than polling, so runs started from the b-hyve app appear in Hubitat immediately.",
+  "documentationLink": "https://github.com/GordonThelander/hubitat-bhyve/blob/main/README.md",
+  "communityLink": "https://community.hubitat.com/",
+  "drivers": [
+    {
+      "id": "f1045e66-5b32-4cee-ac4e-e23a61f8428c",
+      "name": "B-hyve Connector",
+      "namespace": "gordonthelander",
+      "location": "https://raw.githubusercontent.com/GordonThelander/hubitat-bhyve/main/drivers/B_hyve_Connector_Driver.groovy",
+      "required": true,
+      "primary": true,
+      "version": "1.0.0"
+    },
+    {
+      "id": "82a96498-518a-4e21-ae87-f32fb93f320a",
+      "name": "B-hyve Zone",
+      "namespace": "gordonthelander",
+      "location": "https://raw.githubusercontent.com/GordonThelander/hubitat-bhyve/main/drivers/B_hyve_Zone_Driver.groovy",
+      "required": true,
+      "version": "1.0.0"
+    }
+  ]
+}
