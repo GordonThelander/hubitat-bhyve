@@ -5,6 +5,9 @@
  *  which owns the cloud session and relays every command and state change.
  *
  *  Version 1.0.2
+ *
+ *  Copyright 2026 Gordon Thelander. Licensed under the Apache License, Version 2.0:
+ *  https://www.apache.org/licenses/LICENSE-2.0 (see LICENSE in the repository).
  */
 
 metadata {

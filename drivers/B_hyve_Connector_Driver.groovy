@@ -7,6 +7,9 @@
  *  path the phone app prefers is never used.
  *
  *  Version 1.0.3
+ *
+ *  Copyright 2026 Gordon Thelander. Licensed under the Apache License, Version 2.0:
+ *  https://www.apache.org/licenses/LICENSE-2.0 (see LICENSE in the repository).
  */
 
 import groovy.json.JsonOutput

@@ -181,6 +181,10 @@ live account and the behavioural notes in [API.md](API.md).
 Everything used here was confirmed against a live account before being relied on. Orbit can
 change any of it without notice, and none of it is supported or endorsed by them.
 
+## License
+
+Apache License 2.0 - see [LICENSE](LICENSE).
+
 ## Support
 
 Questions and reports go in the release thread on the Hubitat Community:
