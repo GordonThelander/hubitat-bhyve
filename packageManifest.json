@@ -6,7 +6,7 @@
   "dateReleased": "2026-12-13",
   "releaseNotes": "1.0.3 stops a zone firing a spurious closed event at the moment it opens. Starting a zone previously closed every zone on that timer and then reopened the active one, so the running zone emitted closed and open within the same millisecond, which false-triggers any rule watching the valve. Only the other zones are closed now, and a zone already closed is not sent a redundant event.",
   "documentationLink": "https://github.com/GordonThelander/hubitat-bhyve/blob/main/README.md",
-  "communityLink": "https://community.hubitat.com/",
+  "communityLink": "https://community.hubitat.com/t/release-orbit-b-hyve/168100",
   "drivers": [
     {
       "id": "f1045e66-5b32-4cee-ac4e-e23a61f8428c",

@@ -42,7 +42,8 @@ warning of a timer about to start misbehaving.
 Updates arrive over a websocket, so a run you start from the b-hyve phone app shows in
 Hubitat within a second or so. There is no polling loop for state: the only periodic work is
 a reconciliation pass every fifteen minutes that refreshes battery, signal and online state
-and clears a zone left reading open after a hub restart or a missed event.
+and corrects any zone whose open or closed state disagrees with the cloud. The same pass runs
+after every reconnect.
 
 ## Requirements
 
@@ -66,8 +67,8 @@ hardware allows no alternative.
 
 ## Install
 
-1. Install through Hubitat Package Manager, or add both drivers manually under
-   **Drivers Code**.
+1. Install through Hubitat Package Manager (search for **Orbit B-hyve**), or add both
+   drivers manually under **Drivers Code**.
 2. **Devices** → **Add Device** → **Virtual**, and choose type **B-hyve Connector**.
 3. Open it, enter your b-hyve email and password under Preferences, and **Save Preferences**.
 4. Press **Create Zone Devices**.
@@ -129,9 +130,11 @@ in and save.
 first so discovery runs, then try again. Only devices of type `sprinkler_timer` get zones;
 the WiFi hub itself has none.
 
-**Nothing updates, but it says connected.** The websocket may have gone quiet. Press
-**Initialize**. A watchdog also forces a reconnect automatically if no message arrives for
-ten minutes.
+**Nothing updates, but it says connected.** Press **Initialize** to reconnect. Silence on
+its own is normal: Orbit sends nothing while nothing is happening, so the driver does not
+treat a quiet connection as a dead one. It reconnects by itself when the connection reports
+anything other than connected, or when a command fails to send, and the fifteen-minute
+reconciliation corrects any zone state missed in the meantime.
 
 **Seeing dropped commands or a timer that looks dead.** Check the `rssi` attribute. That is
 the Bluetooth link between the timer and the b-hyve hub, not WiFi. Weak values mean moving
@@ -177,3 +180,8 @@ live account and the behavioural notes in [API.md](API.md).
 
 Everything used here was confirmed against a live account before being relied on. Orbit can
 change any of it without notice, and none of it is supported or endorsed by them.
+
+## Support
+
+Questions and reports go in the release thread on the Hubitat Community:
+https://community.hubitat.com/t/release-orbit-b-hyve/168100
