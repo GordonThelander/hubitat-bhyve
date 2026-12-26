@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.4 - 2026-12-26
+
+- New connector attribute `timerNames`: each timer's name as the B-hyve account has it, as JSON
+  `{timer id: name}`, refreshed every 15 minutes and sent only when a name changes. A timer renamed
+  in the B-hyve app was previously seen only in the driver's internal state. Zone labels are not
+  touched, so names set on the hub are kept.
+
 ## 1.0.3 - 2026-12-13
 
 - Starting a zone no longer fires a spurious `closed` event on that same zone. The handler

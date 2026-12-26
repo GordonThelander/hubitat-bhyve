@@ -6,7 +6,7 @@
  *  Zone control and state both ride the websocket, so the flaky local Bluetooth
  *  path the phone app prefers is never used.
  *
- *  Version 1.0.3
+ *  Version 1.0.4
  *
  *  Copyright 2026 Gordon Thelander. Licensed under the Apache License, Version 2.0:
  *  https://www.apache.org/licenses/LICENSE-2.0 (see LICENSE in the repository).
@@ -26,6 +26,9 @@ metadata {
         attribute "lastEventType", "string"
         attribute "pendingCommands", "number"
         attribute "socketOpenedAt", "string"
+        // Each timer's name as the B-hyve account has it, as JSON {timer id: name}. A rename in the
+        // B-hyve app arrives here at the next refresh; zone labels are left as the owner set them.
+        attribute "timerNames", "string"
 
         command "createZoneDevices"
         command "removeZoneDevices"
@@ -189,6 +192,9 @@ void refresh() {
         return
     }
     state.timers = timers
+    // Sent only when a name changes, so an unchanged refresh writes no event.
+    String names = JsonOutput.toJson(new TreeMap(timers.collectEntries { id, t -> [(id.toString()): (t.name ?: '').toString()] }))
+    if (device.currentValue("timerNames") != names) sendEvent(name: "timerNames", value: names)
     Integer zones = 0
     timers.values().each { zones += ((it.zones ?: []).size()) }
     sendEvent(name: "zoneCount", value: zones)
