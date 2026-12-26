@@ -76,6 +76,10 @@ hardware allows no alternative.
 The connection state should read `connected` and Zone Count should match your timers. The
 zone devices appear under the connector's **Child devices** tab and in your main device list.
 
+The connector's `timerNames` attribute holds each timer's name as the b-hyve account has it, as JSON
+(`{"<timer id>": "Back Garden"}`). A timer renamed in the b-hyve app shows there within 15 minutes;
+zone device labels are left as you set them.
+
 ## Your b-hyve schedules keep running
 
 This driver does not touch your programs or schedules. That is deliberate. If your hub is
