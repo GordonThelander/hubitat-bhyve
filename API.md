@@ -192,7 +192,12 @@ Hubitat stores the null rather than discarding it, so the device reads `null%` u
 REST pass. The percentage is only available from `/v1/devices`, as `battery.percent`.
 
 **Voltage leads the percentage.** Two timers reading 79 and 51 percent reported 2.874 V and
-2.711 V. Voltage is the better early warning on hardware that fails outdoors.
+2.711 V. Voltage is the better early warning on hardware that fails outdoors. A fresh set
+read 100 percent at 3.160 V; a set at 47 percent read 2.683 V.
+
+**`phy` differs between timers on the same hub.** Two HT-34s on one BH-1 hub reported
+`le_1m_1000` (ordinary 1M PHY) and `le_coded_s8_125` (long-range coded PHY) at the same
+moment, at minus 79 and minus 74 dBm.
 
 **The active-run REST shape**, from `/v1/devices` captured while a zone was watering:
 

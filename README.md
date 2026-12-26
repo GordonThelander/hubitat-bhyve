@@ -140,6 +140,16 @@ reconciliation corrects any zone state missed in the meantime.
 the Bluetooth link between the timer and the b-hyve hub, not WiFi. Weak values mean moving
 the hub closer to the timers.
 
+**A timer offline with a blank screen.** Replace the batteries before anything else, even if
+they are new. A fresh set straight from the packet has been seen leave an HT-34 dark and
+offline; a second set brought it back online within seconds, reading 100 percent at 3.16 V.
+
+**What the timer's own buttons do.** Manual watering, stop and rain delay all work at the
+timer with the dial and ZONE button, and the driver sees the result. Do not reprogram the
+schedule at the timer while it shows the padlock (the app owns the schedule), and do not
+turn the dial to OFF and hold it for 5 seconds: that is a factory reset, which erases the
+programs and the pairing with the b-hyve hub.
+
 Use **Dump Device Json** on the connector to log exactly what your account returns. That is
 the fastest thing to include if you report a problem with a model not listed above.
 
